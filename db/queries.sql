@@ -81,7 +81,7 @@ ORDER BY COALESCE(uso.sort_order, e.sort_order), e.id;
 
 -- name: GetExerciseByID :one
 -- No visibility filter at the SQL layer; handlers enforce ownership before
--- mutation (custom rename/delete) and seeded vs custom is determined by the
+-- mutation (custom edit/delete) and seeded vs custom is determined by the
 -- created_by_user_id column on the returned row.
 SELECT id, slug, name, kind, default_sets, default_reps, default_weight_kg, sort_order,
        created_by_user_id, auto_progress, deleted_at
@@ -118,11 +118,11 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 -- name: MaxExerciseSortOrder :one
 SELECT CAST(COALESCE(MAX(sort_order), 0) AS INTEGER) AS max_sort_order FROM exercises;
 
--- name: RenameCustomExercise :exec
--- Defence in depth: only the creator can rename their custom exercise.
+-- name: UpdateCustomExercise :exec
+-- Defence in depth: only the creator can edit their custom exercise.
 -- Seeded rows (created_by_user_id IS NULL) are never affected because the
 -- WHERE clause requires a matching user id.
-UPDATE exercises SET name = ?
+UPDATE exercises SET name = ?, kind = ?
 WHERE id = ? AND created_by_user_id = ?;
 
 -- name: SoftDeleteCustomExercise :exec

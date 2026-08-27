@@ -257,6 +257,10 @@ func makeServerFromMux(mux *http.ServeMux, isProd bool) *http.Server {
 func makeHTTPServer(isProd bool) *http.Server {
 	mux := &http.ServeMux{}
 
+	// Health check for the uptime monitor -- public, since a check that needs a
+	// session cannot tell "down" from "logged out".
+	mux.HandleFunc("GET /health", handleHealth)
+
 	// Public.
 	mux.HandleFunc("GET /login", handleLoginPage)
 	mux.HandleFunc("GET /privacy", handlePrivacyPage)
@@ -283,7 +287,7 @@ func makeHTTPServer(isProd bool) *http.Server {
 	mux.Handle("POST /settings/reorder", requireAuth(http.HandlerFunc(handleSettingsReorder)))
 	mux.Handle("POST /settings/rest-sound/toggle", requireAuth(http.HandlerFunc(handleSettingsRestSoundToggle)))
 	mux.Handle("POST /settings/exercises/new", requireAuth(http.HandlerFunc(handleSettingsCustomCreate)))
-	mux.Handle("POST /settings/exercises/{id}/rename", requireAuth(http.HandlerFunc(handleSettingsCustomRename)))
+	mux.Handle("POST /settings/exercises/{id}/update", requireAuth(http.HandlerFunc(handleSettingsCustomUpdate)))
 	mux.Handle("POST /settings/exercises/{id}/delete", requireAuth(http.HandlerFunc(handleSettingsCustomDelete)))
 	mux.Handle("POST /sets/{id}/tap", requireAuth(http.HandlerFunc(handleSetTap)))
 	mux.Handle("POST /exercise/{id}/weight", requireAuth(http.HandlerFunc(handleWeightChange)))
@@ -309,6 +313,18 @@ func makeHTTPServer(isProd bool) *http.Server {
 	mux.HandleFunc("/", handle404)
 
 	return makeServerFromMux(mux, isProd)
+}
+
+// handleHealth answers the uptime monitor. The DB ping makes it a real
+// readiness check: a process that is up but cannot reach SQLite is not healthy.
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	if err := store.PingContext(r.Context()); err != nil {
+		http.Error(w, "db unhealthy", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write([]byte("ok"))
 }
 
 func handle404(w http.ResponseWriter, r *http.Request) {

@@ -25,6 +25,17 @@ const (
 // walking_sessions table; supporting that would need a separate flow.
 var customExerciseKinds = []string{"barbell", "machine", "dumbbell"}
 
+// validCustomKind reports whether kind is one a user may pick for a custom
+// exercise.
+func validCustomKind(kind string) bool {
+	for _, k := range customExerciseKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
 func restSoundFromRequest(r *http.Request) string {
 	c, err := r.Cookie(restSoundCookieName)
 	if err != nil {
@@ -55,8 +66,11 @@ func setRestSoundCookie(w http.ResponseWriter, r *http.Request, value string) {
 type viewSettingsRow struct {
 	ID       int64
 	Name     string
+	Kind     string
 	Hidden   bool
-	IsCustom bool // user owns this exercise: show rename + delete affordances
+	IsCustom bool // user owns this exercise: show edit + delete affordances
+	// Kinds populates the edit form's kind picker. Only set for custom rows.
+	Kinds []string
 }
 
 type viewSettings struct {
@@ -89,8 +103,10 @@ func handleSettings(w http.ResponseWriter, r *http.Request) {
 		vs.Exercises = append(vs.Exercises, viewSettingsRow{
 			ID:       ex.ID,
 			Name:     ex.Name,
+			Kind:     ex.Kind,
 			Hidden:   hidden[ex.ID],
 			IsCustom: ex.CreatedByUserID.Valid && ex.CreatedByUserID.Int64 == user.ID,
+			Kinds:    customExerciseKinds,
 		})
 	}
 	renderHTML(w, "settings.html", vs)
@@ -139,8 +155,10 @@ func handleSettingsToggle(w http.ResponseWriter, r *http.Request) {
 	renderHTML(w, "settings_row.html", viewSettingsRow{
 		ID:       ex.ID,
 		Name:     ex.Name,
+		Kind:     ex.Kind,
 		Hidden:   !wasHidden,
 		IsCustom: ex.CreatedByUserID.Valid && ex.CreatedByUserID.Int64 == user.ID,
+		Kinds:    customExerciseKinds,
 	})
 }
 
@@ -296,14 +314,7 @@ func handleSettingsCustomCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := r.PostForm.Get("kind")
-	allowed := false
-	for _, k := range customExerciseKinds {
-		if k == kind {
-			allowed = true
-			break
-		}
-	}
-	if !allowed {
+	if !validCustomKind(kind) {
 		http.Error(w, "kind not allowed", http.StatusBadRequest)
 		return
 	}
@@ -366,7 +377,11 @@ func handleSettingsCustomCreate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings", http.StatusSeeOther)
 }
 
-func handleSettingsCustomRename(w http.ResponseWriter, r *http.Request) {
+// handleSettingsCustomUpdate edits the name and kind of a user-owned custom
+// exercise. Changing the kind only affects how future sets are displayed and
+// adjusted (barbell rows get plate maths and a 20 kg floor); historical sets
+// keep the weights they were logged with.
+func handleSettingsCustomUpdate(w http.ResponseWriter, r *http.Request) {
 	user := userFrom(r)
 	exID, ok := pathInt64(w, r, "id", "exercise id")
 	if !ok {
@@ -381,6 +396,11 @@ func handleSettingsCustomRename(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "name must be 1-40 characters", http.StatusBadRequest)
 		return
 	}
+	kind := r.PostForm.Get("kind")
+	if !validCustomKind(kind) {
+		http.Error(w, "kind not allowed", http.StatusBadRequest)
+		return
+	}
 
 	ex, err := queries.GetExerciseByID(r.Context(), exID)
 	if err != nil || !ex.CreatedByUserID.Valid || ex.CreatedByUserID.Int64 != user.ID || ex.DeletedAt.Valid {
@@ -388,22 +408,24 @@ func handleSettingsCustomRename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := queries.RenameCustomExercise(r.Context(), db.RenameCustomExerciseParams{
+	if err := queries.UpdateCustomExercise(r.Context(), db.UpdateCustomExerciseParams{
 		Name:            name,
+		Kind:            kind,
 		ID:              exID,
 		CreatedByUserID: sql.NullInt64{Int64: user.ID, Valid: true},
 	}); err != nil {
-		serverError(w, "custom rename", err)
+		serverError(w, "custom update", err)
 		return
 	}
 
 	hidden, err := hiddenExerciseSet(r.Context(), queries, user.ID)
 	if err != nil {
-		serverError(w, "custom rename: list hidden", err)
+		serverError(w, "custom update: list hidden", err)
 		return
 	}
 	renderHTML(w, "settings_row.html", viewSettingsRow{
-		ID: exID, Name: name, Hidden: hidden[exID], IsCustom: true,
+		ID: exID, Name: name, Kind: kind, Hidden: hidden[exID],
+		IsCustom: true, Kinds: customExerciseKinds,
 	})
 }
 

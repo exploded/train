@@ -10,16 +10,21 @@
   </button>
   <span class="settings-row__name{{if .Hidden}} settings-row__name--off{{end}}">{{.Name}}</span>
   {{if .IsCustom}}
-    <form class="row-rename"
-          hx-post="/settings/exercises/{{.ID}}/rename"
+    <form class="row-edit"
+          hx-post="/settings/exercises/{{.ID}}/update"
           hx-target="#settings-row-{{.ID}}"
           hx-swap="outerHTML">
-      <input class="row-rename__input" type="text" name="name" value="{{.Name}}"
-             minlength="1" maxlength="40" autocomplete="off" required>
-      <button type="submit" class="row-rename__save">Save</button>
-      <label for="edit-{{.ID}}" class="row-rename__cancel" aria-label="Cancel rename">&times;</label>
+      <input class="row-edit__input" type="text" name="name" value="{{.Name}}"
+             minlength="1" maxlength="40" autocomplete="off" required
+             aria-label="Name">
+      <select class="row-edit__input row-edit__select" name="kind" required aria-label="Kind">
+        {{$k := .Kind}}
+        {{range .Kinds}}<option value="{{.}}"{{if eq . $k}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <button type="submit" class="row-edit__save">Save</button>
+      <label for="edit-{{.ID}}" class="row-edit__cancel" aria-label="Cancel edit">&times;</label>
     </form>
-    <label for="edit-{{.ID}}" class="row-action row-action--rename" aria-label="Rename {{.Name}}">
+    <label for="edit-{{.ID}}" class="row-action row-action--edit" aria-label="Edit {{.Name}}">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 20h9"></path>
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
