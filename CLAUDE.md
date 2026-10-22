@@ -17,12 +17,12 @@ Go 1.26, stdlib `net/http` + html/template (flat `package main`), HTMX (vendored
 
 ## Build / test / run (Windows)
 ```
-build.bat     # go build -o train.exe, loads .env, runs on http://localhost:8080
+build.bat     # go build -o train.exe, loads .env, runs on http://localhost:8992
 run.bat       # runs existing train.exe (builds first if missing)
 go test ./...
 ```
 Dev setup: `cp .env.example .env`, set `SESSION_KEY` (64 hex chars) and Google OAuth
-creds (redirect URI `http://localhost:8080/auth/google/callback`). Leave SMTP_USER/PASS
+creds (redirect URI `http://localhost:8992/auth/google/callback`). Leave SMTP_USER/PASS
 blank locally — contact submissions log to stdout instead of sending.
 
 ## sqlc
@@ -45,7 +45,7 @@ scripts/                 server-setup.sh, deploy-train
 - Repo: `exploded/train` (GitHub), default branch `master`.
 - Push to `master` → GitHub Actions "Test and Deploy". Templates are NOT embedded:
   bundle ships `train` binary + `templates/` + `static/` + `scripts/deploy-train`.
-- Prod: systemd unit `train` on `127.0.0.1:8080` behind Caddy at
+- Prod: systemd unit `train` on `127.0.0.1:8992` behind Caddy at
   `https://train.mchugh.au`. Config: `/var/www/train/.env`
   (`PROD=True`, OAuth redirect `https://train.mchugh.au/auth/google/callback`).
 

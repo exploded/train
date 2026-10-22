@@ -11,7 +11,7 @@
 #
 # After running, you still need to (manually):
 #   1. Add DNS A record train.mchugh.au -> Linode IP
-#   2. Add a site block to /etc/caddy/Caddyfile proxying to 127.0.0.1:8080
+#   2. Add a site block to /etc/caddy/Caddyfile proxying to 127.0.0.1:8992
 #      and run: sudo systemctl reload caddy
 #   3. Create Google OAuth Client ID at console.cloud.google.com
 #   4. Edit /var/www/train/.env with real GOOGLE_CLIENT_*, SESSION_KEY values
@@ -45,7 +45,7 @@ else
     SESSION_KEY=$(openssl rand -hex 32)
     cat > "$ENV_FILE" << ENV_TEMPLATE
 # Server
-PORT=8080
+PORT=8992
 PROD=True
 APP_TIMEZONE=Australia/Sydney
 
@@ -129,7 +129,7 @@ echo "       Caddy will provision the TLS cert on first request."
 cat << 'CADDY'
 
 train.mchugh.au {
-    reverse_proxy 127.0.0.1:8080
+    reverse_proxy 127.0.0.1:8992
 }
 
 CADDY

@@ -343,7 +343,7 @@ func main() {
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = "8992"
 	}
 
 	tzName := os.Getenv("APP_TIMEZONE")
