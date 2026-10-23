@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/exploded/monitor/pkg/logship"
 	_ "modernc.org/sqlite"
 
 	"train/db"
@@ -337,7 +338,28 @@ func handle404(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	// Ship WARN+ to the monitor portal when configured, so an error here shows up
+	// on monitor's app-logs page and raises an alert, rather than sitting in
+	// journalctl until someone thinks to look.
+	textHandler := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})
+	monitorURL := os.Getenv("MONITOR_URL")
+	monitorKey := os.Getenv("MONITOR_API_KEY")
+	if monitorURL != "" && monitorKey != "" {
+		ship := logship.New(logship.Options{
+			Endpoint: monitorURL + "/api/logs",
+			APIKey:   monitorKey,
+			App:      "train",
+			Level:    slog.LevelWarn,
+		})
+		defer ship.Shutdown()
+
+		slog.SetDefault(slog.New(logship.Multi(textHandler, ship)))
+		// At WARN so it actually ships: it proves shipping works after a deploy
+		// without raising an alert (only ERROR does).
+		slog.Warn("train started, log shipping active", "endpoint", monitorURL+"/api/logs")
+	} else {
+		slog.SetDefault(slog.New(textHandler))
+	}
 
 	isProd = os.Getenv("PROD") == "True"
 

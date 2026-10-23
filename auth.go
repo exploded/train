@@ -166,7 +166,9 @@ func handleAuthCallback(w http.ResponseWriter, r *http.Request) {
 
 	tok, err := oauthCfg.cfg.Exchange(r.Context(), code)
 	if err != nil {
-		slog.Error("oauth exchange", "error", err)
+		// WARN, not ERROR: a bot replaying the callback with a junk code lands
+		// here, and that is not worth an alert from the monitor portal.
+		slog.Warn("oauth exchange", "error", err)
 		http.Error(w, "exchange failed", http.StatusBadGateway)
 		return
 	}
