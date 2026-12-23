@@ -23,7 +23,8 @@
     <button class="history-expanded__delete"
             hx-post="/workout/{{.WorkoutID}}/delete"
             hx-target="#history-row-{{.WorkoutID}}"
-            hx-swap="outerHTML"
+            hx-swap="outerHTML swapEmpty:true"
+            hx-disable="this"
             hx-confirm="Delete this workout? This can't be undone.">
       Delete workout
     </button>

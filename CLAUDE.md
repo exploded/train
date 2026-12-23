@@ -11,7 +11,7 @@ UI is designed for iPhone — check changes in Chrome DevTools iPhone emulation.
 Use `go-htmx-skill` for any template/HTMX/UI work and `sqlc-sqlite` for any query work.
 
 ## Stack
-Go 1.26, stdlib `net/http` + html/template (flat `package main`), HTMX (vendored at
+Go 1.26, stdlib `net/http` + html/template (flat `package main`), HTMX 4.0.2 (vendored at
 `static/htmx.min.js`), sqlc + modernc.org/sqlite (pure Go, CGO_ENABLED=0), Google OAuth
 (coreos/go-oidc + golang.org/x/oauth2), Gmail SMTP for the /contact form.
 

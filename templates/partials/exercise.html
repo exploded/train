@@ -82,7 +82,7 @@
       </div>
     {{end}}
     <button class="walking{{if .WalkingDone}} walking--done{{end}}{{if .Locked}} walking--locked{{end}}"
-            {{if .Locked}}disabled{{else}}hx-post="/exercise/{{.ID}}/walking-done" hx-target="#exercise-{{.ID}}" hx-swap="outerHTML"{{end}}>
+            {{if .Locked}}disabled{{else}}hx-post="/exercise/{{.ID}}/walking-done" hx-target="#exercise-{{.ID}}" hx-swap="outerHTML" hx-disable="this"{{end}}>
       {{if .WalkingDone}}Done{{else}}Mark done{{end}}
     </button>
   {{else}}
